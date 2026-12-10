@@ -1,48 +1,92 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="color-scheme" content="dark">
-  <title>Cloud Terminal SSH</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' %VITE_RELAY_URL% %VITE_CATALOG_URL%; frame-src https://fjcloud.github.io; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Cloud Terminal</title>
+  <script type="module" src="/src/main.js"></script>
 </head>
 <body>
-  <main>
-    <header class="headline">
-      <div>
-        <p class="brand">SSH Term</p>
-        <h1>Cloud Terminal SSH</h1>
-      </div>
-      <span id="status" role="status" data-state="idle">Hors connexion</span>
-    </header>
-    <form id="connection" autocomplete="off">
-      <details id="workshop">
-        <summary>Ouvrir un atelier Red Hat</summary>
-        <fieldset id="workshop-fields" disabled>
-          <label>Guide <select name="guide"><option value="">Terminal seul</option><option value="rosa-ai-app-platform">AWS · AI developer platform on ROSA</option><option value="aro-ai-app-platform">Azure · AI developer platform on ARO</option></select></label>
-          <label>Identifiant ou lien de l’atelier <input name="workshopId" required maxlength="160" placeholder="tznsn2 ou lien du catalogue" spellcheck="false" autocapitalize="none"></label>
-          <label>Adresse e-mail du participant <input name="workshopEmail" type="email" required maxlength="254" autocomplete="off" autocapitalize="none"></label>
-          <label>Mot de passe de l’atelier <input name="workshopPassword" type="password" required maxlength="128" autocomplete="off"></label>
-          <button id="copy-workshop" class="secondary" type="button">Copier le lien atelier</button>
-        </fieldset>
-      </details>
-      <label id="manual-user">Utilisateur SSH <input name="username" value="lab-user" required pattern="[A-Za-z0-9_][A-Za-z0-9_.\-]*" maxlength="64" spellcheck="false" autocapitalize="none"></label>
-      <label>Code du relais <input name="relayToken" type="password" required pattern="[a-f0-9]{48}" minlength="48" maxlength="48" autocomplete="off" spellcheck="false"></label>
-      <button id="connect" type="submit">Ouvrir la session</button>
-      <button id="disconnect" type="button" class="secondary" disabled>Fermer la session</button>
-    </form>
-    <div id="workspace" class="workspace">
-      <section id="guide-panel" class="guide" aria-label="Guide de l’atelier" hidden>
-        <a id="guide-link" target="_blank" rel="noopener noreferrer">Ouvrir le guide dans un onglet</a>
-        <iframe id="guide" title="Guide de l’atelier" sandbox="allow-scripts allow-popups" referrerpolicy="no-referrer"></iframe>
+  <header>
+    <a class="brand" href="./">Cloud Terminal</a>
+    <p id="status" role="status" aria-live="polite">Your workshop, ready in the browser.</p>
+    <div id="session-actions" hidden>
+      <button id="copy-link" type="button">Copy workshop link</button>
+      <button id="change" type="button">Change environment</button>
+    </div>
+  </header>
+
+  <main id="setup">
+    <section id="facilitator" class="card" aria-labelledby="facilitator-title" hidden>
+      <p class="eyebrow">FACILITATORS · RED HAT CLOUD SSAs</p>
+      <h2 id="facilitator-title">Prepare a workshop</h2>
+      <ol>
+        <li>On <a href="https://demo.redhat.com" target="_blank" rel="noopener noreferrer">Red Hat Demo Platform</a>, order a ROSA or ARO environment with a ready cluster, bastion, and WeTTY browser terminal.</li>
+        <li>Assign participants their environments using the usual RHDP workflow.</li>
+        <li>Share the <a href="?workshop=aro-ai-app-platform">ARO participant link</a> or <a href="?workshop=rosa-ai-app-platform">ROSA participant link</a>, plus the workshop ID, assigned email, password, and environment access details. Participants do not need to order a demo.</li>
+      </ol>
+    </section>
+    <section class="card" aria-labelledby="setup-title">
+      <p class="eyebrow">WORKSHOP PARTICIPANTS</p>
+      <h1 id="setup-title">Start your workshop</h1>
+      <p id="setup-description">Use the workshop ID, email, and password supplied by your facilitator. We’ll retrieve your assigned environment and open its terminal.</p>
+      <form id="start-form" autocomplete="off">
+        <label for="workshop" data-workshop-field>Workshop</label>
+        <select id="workshop" data-workshop-field name="workshop" required>
+          <option value="" selected disabled>Choose a workshop</option>
+          <option value="rosa-ai-app-platform">AWS · AI developer platform on ROSA</option>
+          <option value="aro-ai-app-platform">Azure · AI developer platform on ARO</option>
+        </select>
+        <label for="workshop-id" data-workshop-field>Workshop ID</label>
+        <input id="workshop-id" data-workshop-field name="workshop-id" required maxlength="300" autocomplete="off" spellcheck="false" placeholder="ws49sk or the catalog workshop URL" aria-describedby="error">
+        <label for="email" data-workshop-field>Email</label>
+        <input id="email" data-workshop-field name="email" type="email" required maxlength="254" autocomplete="off" spellcheck="false" placeholder="The email assigned to your workshop">
+        <label for="password" data-workshop-field>Workshop password</label>
+        <input id="password" data-workshop-field name="password" type="password" required maxlength="128" autocomplete="off" aria-describedby="signin-help error">
+        <p id="signin-help" class="hint" data-workshop-field>Your details are used only to retrieve your assigned environment. They are never included in shared links.</p>
+        <div id="manual-fields" hidden>
+          <label for="username">SSH user</label>
+          <input id="username" name="username" value="lab-user" required disabled maxlength="64" pattern="[A-Za-z0-9_][A-Za-z0-9_.\-]*" spellcheck="false" autocapitalize="none">
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <button id="start" type="submit" class="primary">Open workshop</button>
+      </form>
+      <p class="footnote">Need access details? Contact your facilitator.</p>
+    </section>
+  </main>
+
+  <main id="workspace" hidden>
+    <nav id="mobile-tabs" aria-label="Workshop panels">
+      <button type="button" id="guide-tab" aria-pressed="true" aria-controls="guide-panel">Guide</button>
+      <button type="button" id="terminal-tab" aria-pressed="false" aria-controls="terminal-panel">Terminal</button>
+    </nav>
+    <div id="panels" class="panels">
+      <section id="guide-panel" class="panel" aria-label="Workshop guide">
+        <div class="panel-header"><h2>Guide</h2><a id="guide-link" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a></div>
+        <iframe id="guide" title="Workshop guide" referrerpolicy="no-referrer" allow="clipboard-write" sandbox="allow-scripts allow-forms allow-popups allow-downloads"></iframe>
       </section>
-      <section class="console" aria-label="Terminal SSH">
-        <div id="terminal"></div>
+      <div id="splitter" role="separator" aria-label="Resize guide and terminal" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="75" aria-valuenow="45" tabindex="0"></div>
+      <section id="terminal-panel" class="panel" aria-label="Workshop terminal">
+        <div class="panel-header"><h2>Terminal</h2><a id="terminal-link" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a></div>
+        <div id="terminal" aria-label="Workshop SSH terminal"></div>
+        <p class="terminal-help">Opening the terminal in a new tab starts a separate SSH session.</p>
       </section>
     </div>
-    <p id="hint" class="hint">Saisis le mot de passe SSH dans le terminal lorsque SSH Term le demande.</p>
   </main>
-  <script type="module" src="/src/main.js"></script>
+  <dialog id="relay-dialog" class="card" aria-labelledby="relay-title">
+    <h2 id="relay-title">Relay access</h2>
+    <p>Enter the relay code supplied by your facilitator to open the SSH session.</p>
+    <form id="relay-form" autocomplete="off">
+      <label for="relay-code">Relay code</label>
+      <input id="relay-code" name="relay-code" type="password" required minlength="48" maxlength="48" pattern="[a-f0-9]{48}" autocomplete="off" spellcheck="false" autofocus>
+      <div class="dialog-actions">
+        <button id="relay-cancel" type="button">Cancel</button>
+        <button type="submit" class="primary">Continue</button>
+      </div>
+    </form>
+  </dialog>
+  <noscript><p>Enable JavaScript to open the guide and terminal together.</p></noscript>
 </body>
 </html>

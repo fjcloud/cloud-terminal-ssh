@@ -4,7 +4,7 @@ Le navigateur utilise [SSH Term](https://github.com/c2FmZQ/sshterm), compilé en
 
 ## Ouvrir un atelier
 
-Saisir l’identifiant ou le lien de l’atelier, l’e-mail du siège, le mot de passe de l’atelier et le code du relais. Le Worker catalogue contacte l’API Red Hat Demo Platform et accepte uniquement une attribution correspondant au bastion configuré. Les guides ROSA et ARO de Cloud Terminal peuvent s’afficher à côté du shell. Le bouton de partage inclut uniquement l’identifiant de l’atelier et le guide choisi. L’accès SSH manuel reste disponible en repliant le formulaire atelier.
+Choisir le guide, puis saisir l’identifiant ou le lien de l’atelier, l’e-mail du siège et le mot de passe de l’atelier. Le formulaire demande ensuite le code du relais dans une boîte de dialogue. Le Worker catalogue contacte l’API Red Hat Demo Platform et accepte uniquement une attribution correspondant au bastion configuré. Les guides ROSA et ARO de Cloud Terminal peuvent s’afficher à côté du shell. Le bouton de partage inclut uniquement l’identifiant de l’atelier et le guide choisi. L’accès SSH manuel est disponible avec `?mode=ssh`. Le lien d’ouverture du terminal dans un nouvel onglet permet de démarrer une session indépendante.
 
 Le client utilise les identifiants SSH attribués. AWS et OpenShift sont configurés dans le shell de cette session via les variables exportées, sans écrire de fichiers de configuration sur le bastion. Le terminal affiche une confirmation une fois les variables chargées. Le proxy catalogue renvoie uniquement les champs utilisés par cette fonction et désactive la mise en cache des réponses.
 
