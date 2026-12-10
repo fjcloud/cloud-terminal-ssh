@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <title>Terminal SSH · Unkernel</title>
+</head>
+<body>
+  <main>
+    <header class="headline">
+      <div>
+        <p class="brand">Unkernel</p>
+        <h1>Terminal SSH</h1>
+      </div>
+      <span id="status" role="status" data-state="idle">Hors connexion</span>
+    </header>
+    <form id="connection" autocomplete="off">
+      <label>Utilisateur SSH <input name="username" value="lab-user" required pattern="[A-Za-z0-9_][A-Za-z0-9_.\-]*" maxlength="64" spellcheck="false" autocapitalize="none"></label>
+      <label>Code du relais <input name="relayToken" type="password" required pattern="[a-f0-9]{48}" minlength="48" maxlength="48" autocomplete="off" spellcheck="false"></label>
+      <button id="connect" type="submit">Ouvrir la session</button>
+      <button id="disconnect" type="button" class="secondary" disabled>Fermer la session</button>
+    </form>
+    <section class="console" aria-label="Terminal SSH">
+      <div id="terminal"></div>
+    </section>
+    <p class="hint">Saisis le mot de passe SSH dans le terminal lorsqu’OpenSSH le demande.</p>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
