@@ -1,0 +1,130 @@
+--- a/go/internal/websocket/websocket.go
++++ b/go/internal/websocket/websocket.go
+@@ -47,7 +47,7 @@
+ 	var err error
+ 	jsutil.TryCatch(
+ 		func() { // try
+-			jsWS = js.Global().Get("WebSocket").New(url)
++			jsWS = js.Global().Call("openBastionWebSocket", url)
+ 		},
+ 		func(e any) { // catch
+ 			err = fmt.Errorf("websocket: %v", e)
+--- a/go/internal/app/ssh.go
++++ b/go/internal/app/ssh.go
+@@ -295,17 +295,8 @@
+ 	return client, nil
+ }
+ 
+-// dialWebSocket connects to url. If the connection fails because the SSO
+-// session expired, the user is offered to log in again, and the connection
+-// is retried.
++// dialWebSocket connects to the configured site relay.
+ func (a *App) dialWebSocket(ctx context.Context, url string) (*websocket.WebSocket, error) {
+-	ws, err := websocket.New(ctx, url, a.term)
+-	if err == nil || ctx.Err() != nil {
+-		return ws, err
+-	}
+-	if err := a.ssoLogin(ctx, url, err); err != nil {
+-		return nil, err
+-	}
+ 	return websocket.New(ctx, url, a.term)
+ }
+ 
+@@ -350,7 +341,8 @@
+ func (a *App) sshClientFromConn(ctx context.Context, c net.Conn, username, hostname string, ep *endpoint, signers []ssh.Signer) (*ssh.Client, error) {
+ 	t := a.term
+ 	conn, chans, reqs, err := ssh.NewClientConn(c, hostname, &ssh.ClientConfig{
+-		User: username,
++		User:              username,
++		HostKeyAlgorithms: []string{ssh.KeyAlgoED25519},
+ 		Auth: []ssh.AuthMethod{
+ 			ssh.PublicKeys(signers...),
+ 			ssh.RetryableAuthMethod(ssh.KeyboardInteractive(
+@@ -535,31 +527,10 @@
+ 		}
+ 		err = fmt.Errorf("host key for %s changed, was %s, now is %s", hostname, ssh.FingerprintSHA256(old), ssh.FingerprintSHA256(key))
+ 	}
+-	t := a.term
+-	var msg strings.Builder
+-	fmt.Fprintf(&msg, "Host key for %s is not trusted\n%s %s\n\n", hostname, key.Type(), ssh.FingerprintSHA256(key))
+-	if err != nil {
+-		fmt.Fprintf(&msg, "%s%v\n%s\n", t.Escape.Red, err, t.Escape.Reset)
+-	}
+-
+-	switch t.Choose(msg.String(), []string{
+-		"Abort the connection",
+-		"Continue, this time only.",
+-		"Continue, and trust this host key in the future.",
+-	}, 0) {
+-	case 1:
+-		return nil
+-	case 2:
+-		h, ok := a.data.Hosts[hostname]
+-		if !ok {
+-			h = &host{Name: hostname}
+-			a.data.Hosts[hostname] = h
+-		}
+-		h.Key = hk
+-		return a.saveHosts(true)
+-	default:
+-		return errors.New("host key rejected by user")
+-	}
++	if err != nil {
++		return err
++	}
++	return fmt.Errorf("no pinned host key for %s", hostname)
+ }
+ 
+ func sshKeepAlive(ctx context.Context, client *ssh.Client, cancel context.CancelCauseFunc) {
+--- a/go/internal/start.go
++++ b/go/internal/start.go
+@@ -30,7 +30,6 @@
+ 	"encoding/json"
+ 	"errors"
+ 	"fmt"
+-	"io"
+ 	"strings"
+ 	"syscall/js"
+ 
+@@ -80,30 +79,18 @@
+ 	}
+ 	cfg.Term.Call("writeln", "")
+ 
+-	return jsutil.NewPromise(func() (any, error) {
+-		a, err := app.New(&cfg)
+-		if err != nil {
++	ctx, cancel := context.WithCancel(context.Background())
++	closeFunc := js.FuncOf(func(this js.Value, args []js.Value) any {
++		cancel()
++		return nil
++	})
++	done := jsutil.NewPromise(func() (any, error) {
++		defer closeFunc.Release()
++		defer cancel()
++		if err := app.RunBastion(ctx, &cfg); err != nil && !errors.Is(err, context.Canceled) {
+ 			return nil, err
+ 		}
+-		obj, release := a.GUIBridge()
+-		closeFunc := js.FuncOf(func(this js.Value, args []js.Value) any {
+-			a.Stop()
+-			return nil
+-		})
+-		obj["close"] = closeFunc
+-		obj["done"] = jsutil.NewPromise(func() (any, error) {
+-			// The functions keep the app alive.
+-			defer closeFunc.Release()
+-			defer release()
+-			for {
+-				if err := a.Run(); err != io.EOF {
+-					if err == context.Canceled {
+-						return "closed", nil
+-					}
+-					return "exited", err
+-				}
+-			}
+-		})
+-		return jsutil.NewObject(obj), nil
++		return "closed", nil
+ 	})
++	return jsutil.NewObject(map[string]any{"close": closeFunc, "done": done})
+ }

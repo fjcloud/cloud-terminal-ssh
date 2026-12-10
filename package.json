@@ -2,18 +2,19 @@
   "name": "unkernel-ssh",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "prepare:guest": "node scripts/prepare-guest.mjs",
-    "dev": "vite --host 127.0.0.1",
+    "dev": "npm run prepare:sshterm && vite --host 127.0.0.1",
     "dev:relay": "wrangler dev --ip 127.0.0.1 --port 8787",
-    "build": "npm run prepare:guest && vite build",
-    "preview": "vite preview --host 127.0.0.1"
+    "build": "npm run prepare:sshterm && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "prepare:sshterm": "node scripts/prepare-sshterm.mjs"
   },
   "dependencies": {
     "@xterm/addon-fit": "0.11.0",
-    "@xterm/xterm": "6.0.0",
-    "unkernel": "0.3.0-261208-e33fa0c"
+    "@xterm/xterm": "6.0.0"
   },
   "devDependencies": {
     "vite": "8.4.2",

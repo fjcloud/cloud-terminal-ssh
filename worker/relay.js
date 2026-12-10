@@ -9,20 +9,28 @@ const encoder = new TextEncoder();
 export default {
   async fetch(request, env, context) {
     if (new URL(request.url).pathname !== '/ssh') return new Response('Introuvable', { status: 404 });
+    const origin = request.headers.get('Origin');
+    if (!origin || origin !== env.SITE_ORIGIN) {
+      return new Response('Accès refusé', { status: 403, headers: { Vary: 'Origin' } });
+    }
+    const cors = { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' };
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: { ...cors, 'Access-Control-Allow-Methods': 'GET' },
+      });
+    }
     if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
-      return new Response('WebSocket requis', { status: 426 });
+      return new Response('WebSocket requis', { status: 426, headers: cors });
     }
-    if (!allowedHost.test(env.SSH_HOST ?? '') || !env.SITE_ORIGIN || !tokenFormat.test(env.RELAY_TOKEN ?? '')) {
-      return new Response('Relais indisponible', { status: 503 });
-    }
-    if (request.headers.get('Origin') !== env.SITE_ORIGIN) {
-      return new Response('Accès refusé', { status: 403 });
+    if (!allowedHost.test(env.SSH_HOST ?? '') || !tokenFormat.test(env.RELAY_TOKEN ?? '')) {
+      return new Response('Relais indisponible', { status: 503, headers: cors });
     }
     const protocols = request.headers.get('Sec-WebSocket-Protocol')?.split(',').map(p => p.trim());
     const token = protocols?.find(p => p.startsWith('key.'))?.slice(4) ?? '';
     if (!protocols?.includes(protocol) || !tokenFormat.test(token) ||
         !crypto.subtle.timingSafeEqual(encoder.encode(token), encoder.encode(env.RELAY_TOKEN))) {
-      return new Response('Accès refusé', { status: 403 });
+      return new Response('Accès refusé', { status: 403, headers: cors });
     }
 
     const tcp = connect({ hostname: env.SSH_HOST, port: 22 });
@@ -30,7 +38,7 @@ export default {
     try {
       await tcp.opened;
     } catch {
-      return new Response('Bastion inaccessible', { status: 502 });
+      return new Response('Bastion inaccessible', { status: 502, headers: cors });
     } finally {
       clearTimeout(timeout);
     }
@@ -78,7 +86,7 @@ export default {
     return new Response(null, {
       status: 101,
       webSocket: client,
-      headers: { 'Sec-WebSocket-Protocol': protocol },
+      headers: { ...cors, 'Sec-WebSocket-Protocol': protocol },
     });
   },
 };

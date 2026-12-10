@@ -1,6 +1,6 @@
 node_modules/
 dist/
-public/guest/
+public/sshterm/
 .wrangler/
 .env.local
 .dev.vars
