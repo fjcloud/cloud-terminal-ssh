@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cloud-terminal-ssh-catalog",
+  "main": "worker/workshop.js",
+  "compatibility_date": "2026-04-08",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false }
+}

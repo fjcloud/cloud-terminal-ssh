@@ -5,27 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark">
-  <title>Terminal SSH · SSH Term</title>
+  <title>Cloud Terminal SSH</title>
 </head>
 <body>
   <main>
     <header class="headline">
       <div>
         <p class="brand">SSH Term</p>
-        <h1>Terminal SSH</h1>
+        <h1>Cloud Terminal SSH</h1>
       </div>
       <span id="status" role="status" data-state="idle">Hors connexion</span>
     </header>
     <form id="connection" autocomplete="off">
-      <label>Utilisateur SSH <input name="username" value="lab-user" required pattern="[A-Za-z0-9_][A-Za-z0-9_.\-]*" maxlength="64" spellcheck="false" autocapitalize="none"></label>
+      <details id="workshop">
+        <summary>Ouvrir un atelier Red Hat</summary>
+        <fieldset id="workshop-fields" disabled>
+          <label>Guide <select name="guide"><option value="">Terminal seul</option><option value="rosa-ai-app-platform">AWS · AI developer platform on ROSA</option><option value="aro-ai-app-platform">Azure · AI developer platform on ARO</option></select></label>
+          <label>Identifiant ou lien de l’atelier <input name="workshopId" required maxlength="160" placeholder="tznsn2 ou lien du catalogue" spellcheck="false" autocapitalize="none"></label>
+          <label>Adresse e-mail du participant <input name="workshopEmail" type="email" required maxlength="254" autocomplete="off" autocapitalize="none"></label>
+          <label>Mot de passe de l’atelier <input name="workshopPassword" type="password" required maxlength="128" autocomplete="off"></label>
+          <button id="copy-workshop" class="secondary" type="button">Copier le lien atelier</button>
+        </fieldset>
+      </details>
+      <label id="manual-user">Utilisateur SSH <input name="username" value="lab-user" required pattern="[A-Za-z0-9_][A-Za-z0-9_.\-]*" maxlength="64" spellcheck="false" autocapitalize="none"></label>
       <label>Code du relais <input name="relayToken" type="password" required pattern="[a-f0-9]{48}" minlength="48" maxlength="48" autocomplete="off" spellcheck="false"></label>
       <button id="connect" type="submit">Ouvrir la session</button>
       <button id="disconnect" type="button" class="secondary" disabled>Fermer la session</button>
     </form>
-    <section class="console" aria-label="Terminal SSH">
-      <div id="terminal"></div>
-    </section>
-    <p class="hint">Saisis le mot de passe SSH dans le terminal lorsque SSH Term le demande.</p>
+    <div id="workspace" class="workspace">
+      <section id="guide-panel" class="guide" aria-label="Guide de l’atelier" hidden>
+        <a id="guide-link" target="_blank" rel="noopener noreferrer">Ouvrir le guide dans un onglet</a>
+        <iframe id="guide" title="Guide de l’atelier" sandbox="allow-scripts allow-popups" referrerpolicy="no-referrer"></iframe>
+      </section>
+      <section class="console" aria-label="Terminal SSH">
+        <div id="terminal"></div>
+      </section>
+    </div>
+    <p id="hint" class="hint">Saisis le mot de passe SSH dans le terminal lorsque SSH Term le demande.</p>
   </main>
   <script type="module" src="/src/main.js"></script>
 </body>

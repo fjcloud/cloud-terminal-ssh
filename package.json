@@ -1,5 +1,5 @@
 {
-  "name": "unkernel-ssh",
+  "name": "cloud-terminal-ssh",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,7 +10,8 @@
     "dev:relay": "wrangler dev --ip 127.0.0.1 --port 8787",
     "build": "npm run prepare:sshterm && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "prepare:sshterm": "node scripts/prepare-sshterm.mjs"
+    "prepare:sshterm": "node scripts/prepare-sshterm.mjs",
+    "dev:catalog": "wrangler dev --config wrangler.catalog.jsonc --ip 127.0.0.1 --port 8788 --persist-to .wrangler/catalog"
   },
   "dependencies": {
     "@xterm/addon-fit": "0.11.0",

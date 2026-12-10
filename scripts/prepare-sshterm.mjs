@@ -24,6 +24,8 @@ try {
   execFileSync('git', ['apply', patch], { cwd: source, stdio: 'inherit' });
   await copyFile(fileURLToPath(new URL('./sshterm-session.go', import.meta.url)),
     join(source, 'go', 'internal', 'app', 'bastion.go'));
+  await copyFile(fileURLToPath(new URL('./sshterm-workshop.go', import.meta.url)),
+    join(source, 'go', 'internal', 'app', 'bastion_workshop.go'));
 
   const options = { cwd: join(source, 'go'), env: { ...process.env, GOTOOLCHAIN: 'go1.27.5' } };
   const goRoot = execFileSync('go', ['env', 'GOROOT'], { ...options, encoding: 'utf8' }).trim();

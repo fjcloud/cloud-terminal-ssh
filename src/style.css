@@ -16,15 +16,29 @@ h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.65rem); line-height: 1.05; letter-
 #status[data-state="error"] { color: #ffb79f; }
 form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
 label { display: grid; flex: 1 1 160px; gap: 6px; font-size: .88rem; color: #c9d4d1; }
-input, button { min-width: 0; min-height: 44px; padding: 9px 13px; border: 1px solid #43504e; border-radius: 6px; font: inherit; }
-input { width: 100%; color: #e6eceb; background: #192321; }
+input, select, button { min-width: 0; min-height: 44px; padding: 9px 13px; border: 1px solid #43504e; border-radius: 6px; font: inherit; }
+input, select { width: 100%; color: #e6eceb; background: #192321; }
 button { color: #0e201a; background: #9cddc6; border-color: #9cddc6; font-weight: 650; cursor: pointer; }
 button.secondary { color: #d7e5df; background: #192321; border-color: #43504e; }
 button:disabled { opacity: .48; cursor: default; }
-input:focus-visible, button:focus-visible, .console:focus-within { outline: 2px solid #9cddc6; outline-offset: 3px; }
+input:focus-visible, select:focus-visible, button:focus-visible, .console:focus-within { outline: 2px solid #9cddc6; outline-offset: 3px; }
 .console { padding: 13px; border: 1px solid #34413f; border-radius: 8px; background: #09100f; }
 #terminal { height: clamp(265px, 54vh, 640px); }
 .hint { color: #aab9b5; font-size: .85rem; margin: 12px 0 0; }
 @media (max-width: 540px) {
   button { flex: 1 1 150px; }
+}
+
+[hidden] { display: none !important; }
+#workshop { flex: 1 1 100%; padding: 11px 13px; border: 1px solid #34413f; border-radius: 8px; background: #192321; }
+#workshop summary { cursor: pointer; color: #9cddc6; font-weight: 650; }
+#workshop fieldset { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; min-width: 0; border: 0; padding: 13px 0 0; margin: 0; }
+
+.workspace[data-split] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.guide { min-width: 0; display: flex; flex-direction: column; padding: 12px; border: 1px solid #34413f; border-radius: 8px; background: #192321; }
+.guide a { color: #9cddc6; font-size: .88rem; margin-bottom: 10px; }
+.guide iframe { min-height: 265px; width: 100%; flex: 1; border: 0; background: #fff; }
+@media (max-width: 800px) {
+  .workspace[data-split] { grid-template-columns: minmax(0, 1fr); }
+  .guide iframe { min-height: 340px; }
 }

@@ -9,7 +9,10 @@ import (
 )
 
 // RunBastion uses SSH Term's interactive session with one configured endpoint.
-func RunBastion(ctx context.Context, cfg *Config) error {
+func RunBastion(ctx context.Context, cfg *Config, workshop *Workshop) error {
+	if workshop != nil {
+		ctx = context.WithValue(ctx, workshopContextKey{}, workshop)
+	}
 	connection := cfg.AutoConnect
 	if connection == nil || connection.Username == "" || len(cfg.Endpoints) != 1 || len(cfg.Hosts) != 1 {
 		return fmt.Errorf("a user, a relay and a host key are required")

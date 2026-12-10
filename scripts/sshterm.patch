@@ -11,7 +11,17 @@
  			err = fmt.Errorf("websocket: %v", e)
 --- a/go/internal/app/ssh.go
 +++ b/go/internal/app/ssh.go
-@@ -295,17 +295,8 @@
+@@ -178,6 +178,9 @@
+ 		ssh.TTY_OP_ISPEED: 14400,
+ 		ssh.TTY_OP_OSPEED: 14400,
+ 	}
++	if workshop := workshopSettings(ctx); workshop != nil && len(workshop.Variables) > 0 {
++		return a.runWorkshopShell(ctx, session, modes, workshop)
++	}
+ 	if err := session.RequestPty("xterm", t.Rows(), t.Cols(), modes); err != nil {
+ 		t.Errorf("%v", err)
+ 	} else {
+@@ -295,17 +298,8 @@
  	return client, nil
  }
  
@@ -30,9 +40,11 @@
  	return websocket.New(ctx, url, a.term)
  }
  
-@@ -350,7 +341,8 @@
+@@ -349,8 +343,10 @@
+ // the endpoint used for the connection, if any.
  func (a *App) sshClientFromConn(ctx context.Context, c net.Conn, username, hostname string, ep *endpoint, signers []ssh.Signer) (*ssh.Client, error) {
  	t := a.term
++	workshop := workshopSettings(ctx)
  	conn, chans, reqs, err := ssh.NewClientConn(c, hostname, &ssh.ClientConfig{
 -		User: username,
 +		User:              username,
@@ -40,7 +52,28 @@
  		Auth: []ssh.AuthMethod{
  			ssh.PublicKeys(signers...),
  			ssh.RetryableAuthMethod(ssh.KeyboardInteractive(
-@@ -535,31 +527,10 @@
+@@ -372,7 +368,9 @@
+ 						q := fmt.Sprintf("%s%s[%s]%s %s", header, t.Escape.Green, hostname, t.Escape.Reset, termsafe.Banner(q))
+ 						header = ""
+ 						var err error
+-						if echos[i] {
++						if !echos[i] && workshop != nil && workshop.Password != "" && strings.Contains(strings.ToLower(questions[i]), "password") {
++							ans[i] = workshop.Password
++						} else if echos[i] {
+ 							ans[i], err = t.Prompt(q)
+ 						} else {
+ 							ans[i], err = t.ReadPassword(q)
+@@ -386,6 +384,9 @@
+ 			), 5),
+ 			ssh.RetryableAuthMethod(ssh.PasswordCallback(
+ 				func() (secret string, err error) {
++					if workshop != nil && workshop.Password != "" {
++						return workshop.Password, nil
++					}
+ 					return t.ReadPassword(fmt.Sprintf("%s%s@%s%s's password: ", t.Escape.Green, username, hostname, t.Escape.Reset))
+ 				},
+ 			), 5),
+@@ -535,31 +536,10 @@
  		}
  		err = fmt.Errorf("host key for %s changed, was %s, now is %s", hostname, ssh.FingerprintSHA256(old), ssh.FingerprintSHA256(key))
  	}
@@ -86,7 +119,25 @@
  	"strings"
  	"syscall/js"
  
-@@ -80,30 +79,18 @@
+@@ -64,11 +63,15 @@
+ 	arg.Delete("term")
+ 
+ 	jsArg := js.Global().Get("JSON").Call("stringify", arg).String()
+-	var cfg app.Config
+-	if err := json.Unmarshal([]byte(jsArg), &cfg); err != nil {
++	var input struct {
++		app.Config
++		Workshop *app.Workshop `json:"workshop"`
++	}
++	if err := json.Unmarshal([]byte(jsArg), &input); err != nil {
+ 		return fmt.Errorf("json.Unmarshal: %w", err)
+ 	}
+ 
++	cfg := input.Config
+ 	cfg.Term = term
+ 	cfg.Version = Version
+ 	bar := strings.Repeat("═", 37+len(Version))
+@@ -80,30 +83,18 @@
  	}
  	cfg.Term.Call("writeln", "")
  
@@ -101,7 +152,7 @@
 +	done := jsutil.NewPromise(func() (any, error) {
 +		defer closeFunc.Release()
 +		defer cancel()
-+		if err := app.RunBastion(ctx, &cfg); err != nil && !errors.Is(err, context.Canceled) {
++		if err := app.RunBastion(ctx, &cfg, input.Workshop); err != nil && !errors.Is(err, context.Canceled) {
  			return nil, err
  		}
 -		obj, release := a.GUIBridge()

@@ -1,24 +1,28 @@
-# Terminal SSH sur GitHub Pages
+# Cloud Terminal SSH
 
-Le navigateur exécute le client SSH de [SSH Term](https://github.com/c2FmZQ/sshterm), compilé en WebAssembly, et utilise xterm.js pour afficher le terminal. GitHub Pages sert les fichiers. Le Worker Cloudflare ouvre une connexion TCP directe vers le port 22 du bastion et transporte la session chiffrée sur WebSocket. Le client exige la clé publique Ed25519 configurée pour le bastion.
+Le navigateur utilise [SSH Term](https://github.com/c2FmZQ/sshterm), compilé en WebAssembly, pour ouvrir un shell sur le bastion du labo. GitHub Pages sert le terminal. Le relais Cloudflare SSH transporte la session chiffrée jusqu’au port 22 et le client exige la clé publique Ed25519 configurée pour ce bastion.
 
-Le Worker prend sa destination dans `SSH_HOST` et exige un sous-domaine de `opentlc.com`. Le navigateur ne fournit aucune destination ni requête DNS au Worker. Le Worker réserve CORS et les ouvertures WebSocket à `SITE_ORIGIN`, avec un code d’accès également requis pour chaque WebSocket. `SITE_ORIGIN` représente l’origine de la page, par exemple `https://fjcloud.github.io`. Les différents chemins sur une même origine GitHub Pages partagent cette origine.
+## Ouvrir un atelier
+
+Saisir l’identifiant ou le lien de l’atelier, l’e-mail du siège, le mot de passe de l’atelier et le code du relais. Le Worker catalogue contacte l’API Red Hat Demo Platform et accepte uniquement une attribution correspondant au bastion configuré. Les guides ROSA et ARO de Cloud Terminal peuvent s’afficher à côté du shell. Le bouton de partage inclut uniquement l’identifiant de l’atelier et le guide choisi. L’accès SSH manuel reste disponible en repliant le formulaire atelier.
+
+Le client utilise les identifiants SSH attribués. AWS et OpenShift sont configurés dans le shell de cette session via les variables exportées, sans écrire de fichiers de configuration sur le bastion. Le terminal affiche une confirmation une fois les variables chargées. Le proxy catalogue renvoie uniquement les champs utilisés par cette fonction et désactive la mise en cache des réponses.
 
 ## Essai local
 
-Utiliser Node.js 24 ou ultérieur et Go avec le téléchargement automatique du compilateur Go 1.27.5. Le build récupère une révision épinglée de SSH Term, vérifie son SHA-256 et applique l’intégration du relais et de la clé d’hôte.
+Utiliser Node.js 24 ou ultérieur et Go avec le téléchargement automatique du compilateur Go 1.27.5. Le build vérifie le SHA-256 de la révision épinglée de SSH Term avant de la compiler.
 
-Créer `.dev.vars` avec `SSH_HOST`, `SITE_ORIGIN=http://127.0.0.1:4173` et `RELAY_TOKEN` (généré par `openssl rand -hex 24`). Créer `.env.local` avec `VITE_RELAY_URL=ws://127.0.0.1:8787/ssh` et `VITE_SSH_HOST_KEY`, la clé publique vérifiée du bastion au format `ssh-ed25519 AAAA…`. Les deux fichiers sont ignorés par Git.
+Créer `.dev.vars` avec `SSH_HOST`, `SITE_ORIGIN=http://127.0.0.1:4173` et `RELAY_TOKEN` (généré par `openssl rand -hex 24`). Créer `.env.local` avec `VITE_RELAY_URL=ws://127.0.0.1:8787/ssh`, `VITE_CATALOG_URL=http://127.0.0.1:8788` et `VITE_SSH_HOST_KEY`, la clé publique vérifiée du bastion au format `ssh-ed25519 AAAA…`. Les deux fichiers sont ignorés par Git.
 
 ```sh
 npm ci
 npm run build
 ```
 
-Lancer `npm run dev:relay` et `npm run preview` dans deux terminaux. Ouvrir `http://127.0.0.1:4173` et saisir le code du relais. SSH Term demande le mot de passe dans le terminal.
+Lancer `npm run dev:relay`, `npm run dev:catalog` et `npm run preview` dans trois terminaux. Ouvrir `http://127.0.0.1:4173`.
 
 ## Déploiement
 
-Déployer le Worker avec `npx wrangler deploy --var SSH_HOST:bastion.exemple.opentlc.com --var SITE_ORIGIN:https://compte.github.io`, en remplaçant les paramètres par les valeurs du compte. Enregistrer `RELAY_TOKEN` comme secret du Worker avec `npx wrangler secret put RELAY_TOKEN`.
+Déployer le relais SSH via `wrangler.jsonc` et le proxy catalogue via `wrangler.catalog.jsonc`. Configurer `SSH_HOST` avec le même bastion sous `opentlc.com` et `SITE_ORIGIN` avec l’origine GitHub Pages sur les deux Workers. Enregistrer le même `RELAY_TOKEN` comme secret de chacun. Le contrôle d’origine se fait au niveau `https://compte.github.io` et les chemins GitHub Pages du même compte partagent cette origine.
 
-Configurer les variables Actions `VITE_RELAY_URL` avec l’URL `wss://` du Worker suivie de `/ssh` et `VITE_SSH_HOST_KEY` avec la clé publique de l’hôte. Choisir GitHub Actions comme source de publication dans les réglages Pages. Le workflow publie `dist/` depuis `main`. Le navigateur télécharge tous les fichiers du client depuis Pages.
+Dans GitHub Actions, définir `VITE_RELAY_URL` avec l’URL `wss://` du relais suivie de `/ssh`, `VITE_CATALOG_URL` avec l’origine `https://` du Worker catalogue, et `VITE_SSH_HOST_KEY` avec la clé publique du bastion. Le workflow publie `dist/` depuis `main`.
