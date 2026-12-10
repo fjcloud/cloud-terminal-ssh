@@ -8,6 +8,8 @@ Choisir le guide, puis saisir l’identifiant ou le lien de l’atelier, l’e-m
 
 Le client utilise les identifiants SSH attribués. AWS et OpenShift sont configurés dans le shell de cette session via les variables exportées, sans écrire de fichiers de configuration sur le bastion. Le terminal affiche une confirmation une fois les variables chargées. Le proxy catalogue renvoie uniquement les champs utilisés par cette fonction et désactive la mise en cache des réponses.
 
+SSH Term envoie un signal de maintien de connexion toutes les 15 secondes et laisse jusqu’à 90 secondes au bastion pour répondre. Le signal passe dans SSH sans produire de saisie dans le shell.
+
 ## Essai local
 
 Utiliser Node.js 24 ou ultérieur et Go avec le téléchargement automatique du compilateur Go 1.27.5. Le build vérifie le SHA-256 de la révision épinglée de SSH Term avant de la compiler.

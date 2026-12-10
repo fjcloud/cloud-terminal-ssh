@@ -73,7 +73,7 @@
  					return t.ReadPassword(fmt.Sprintf("%s%s@%s%s's password: ", t.Escape.Green, username, hostname, t.Escape.Reset))
  				},
  			), 5),
-@@ -535,31 +536,10 @@
+@@ -535,53 +536,45 @@
  		}
  		err = fmt.Errorf("host key for %s changed, was %s, now is %s", hostname, ssh.FingerprintSHA256(old), ssh.FingerprintSHA256(key))
  	}
@@ -109,6 +109,56 @@
  }
  
  func sshKeepAlive(ctx context.Context, client *ssh.Client, cancel context.CancelCauseFunc) {
++	const interval = 15 * time.Second
++	const replyTimeout = 90 * time.Second
++	ticker := time.NewTicker(interval)
++	defer ticker.Stop()
+ 	for {
+ 		select {
+ 		case <-ctx.Done():
+ 			return
+-		case <-time.After(30 * time.Second):
+-		}
+-		ch := make(chan struct{})
++		case <-ticker.C:
++		}
++
++		// Probes stay inside SSH and do not send input to the user's shell.
++		// Keep only one request outstanding, even if a browser tab is throttled.
++		reply := make(chan error, 1)
+ 		go func() {
+-			select {
+-			case <-ch:
+-			case <-time.After(30 * time.Second):
+-				cancel(errors.New("remote server not responding"))
+-			}
++			_, _, err := client.SendRequest("keepalive@openssh.com", true, nil)
++			reply <- err
+ 		}()
+-		_, _, err := client.SendRequest("keepalive@openssh.com", true, nil)
+-		close(ch)
+-		if err != nil {
+-			cancel(errors.New("remote server not responding"))
++		timer := time.NewTimer(replyTimeout)
++		select {
++		case <-ctx.Done():
++			timer.Stop()
+ 			return
+-		}
+-	}
+-}
++		case err := <-reply:
++			timer.Stop()
++			if err != nil {
++				cancel(fmt.Errorf("SSH keepalive failed: %w", err))
++				return
++			}
++		case <-timer.C:
++			cancel(fmt.Errorf("SSH keepalive timed out after %s", replyTimeout))
++			return
++		}
++	}
++}
 --- a/go/internal/start.go
 +++ b/go/internal/start.go
 @@ -30,7 +30,6 @@

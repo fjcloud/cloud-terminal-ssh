@@ -2,6 +2,8 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
+import sshWasm from './generated/ssh.wasm?url';
+import sshRuntime from './generated/wasm_exec.js?url';
 import { lookupWorkshop, workshopId } from './workshop.js';
 
 const $ = id => document.getElementById(id);
@@ -105,11 +107,10 @@ globalThis.openBastionWebSocket = url => {
 };
 
 async function loadSshTerm() {
-  const asset = name => new URL(`sshterm/${name}`, document.baseURI);
-  await import(/* @vite-ignore */ asset('wasm_exec.js').href);
+  await import(/* @vite-ignore */ sshRuntime);
   const go = new globalThis.Go();
   const ready = new Promise(resolve => { globalThis.sshApp = { sshIsReady: resolve }; });
-  const file = await fetch(asset('ssh.wasm'));
+  const file = await fetch(sshWasm);
   if (!file.ok) throw new Error(`Could not load SSH Term (HTTP ${file.status}).`);
   const { instance } = await WebAssembly.instantiateStreaming(file, go.importObject);
   await Promise.race([ready, go.run(instance).then(() => { throw new Error('SSH Term stopped.'); })]);

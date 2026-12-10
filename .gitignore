@@ -4,3 +4,4 @@ public/sshterm/
 .wrangler/
 .env.local
 .dev.vars
+src/generated/
